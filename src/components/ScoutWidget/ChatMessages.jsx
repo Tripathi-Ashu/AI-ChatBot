@@ -47,6 +47,7 @@ export default function ChatMessages({
   onFeedback,
   onCopy,
   onSendMessage,
+  isReadOnly = false,
 }) {
   if (messages.length === 0) {
     return <WelcomeMessage onSendMessage={onSendMessage} />;
@@ -62,6 +63,7 @@ export default function ChatMessages({
           onFeedback={onFeedback}
           onCopy={onCopy}
           onSendMessage={onSendMessage}
+          isReadOnly={isReadOnly}
         />
       ))}
       {isLoading && <LoadingIndicator />}
