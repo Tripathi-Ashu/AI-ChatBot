@@ -3,7 +3,9 @@ import ScoutAvatar from './ScoutAvatar';
 
 export default function ChatHeader({
   isExpanded,
-  onReset,
+  isHistoryOpen,
+  isLoading,
+  onToggleHistory,
   onToggleExpand,
   onClose,
 }) {
@@ -19,9 +21,10 @@ export default function ChatHeader({
 
       <div className="scout-header-actions">
         <button
-          title="New conversation"
-          aria-label="New conversation"
-          onClick={onReset}
+          title={isHistoryOpen ? 'Back to conversation' : 'Chat history'}
+          aria-label={isHistoryOpen ? 'Back to conversation' : 'Chat history'}
+          onClick={onToggleHistory}
+          disabled={isLoading}
         >
           <Icon name="history" />
         </button>
