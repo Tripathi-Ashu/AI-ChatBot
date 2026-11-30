@@ -43,9 +43,13 @@ export default function ScoutWidget({ pageContext = {} }) {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isViewingHistoryConversation, setIsViewingHistoryConversation] =
     useState(false);
+  const [isHistoryConversation, setIsHistoryConversation] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState({});
+  const [conversationBeforeHistory, setConversationBeforeHistory] =
+    useState(null);
+  const [showSuggestions, setShowSuggestions] = useState(true);
 
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
@@ -86,6 +90,7 @@ export default function ScoutWidget({ pageContext = {} }) {
       activeConversationId ||
       `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const timestamp = new Date().toISOString();
+    setShowSuggestions(false);
 
     const nextMessages = [
       ...messages,
@@ -194,8 +199,10 @@ export default function ScoutWidget({ pageContext = {} }) {
     setActiveConversationId(null);
     setIsHistoryOpen(false);
     setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(false);
     setFeedback({});
     setInput('');
+    setShowSuggestions(true);
   };
 
   const clearHistory = () => {
@@ -211,8 +218,10 @@ export default function ScoutWidget({ pageContext = {} }) {
     setMessages([]);
     setActiveConversationId(null);
     setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(false);
     setFeedback({});
     setInput('');
+    setShowSuggestions(true);
   };
 
   const deleteActiveConversation = () => {
@@ -229,21 +238,88 @@ export default function ScoutWidget({ pageContext = {} }) {
     setMessages([]);
     setActiveConversationId(null);
     setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(false);
     setIsHistoryOpen(true);
     setFeedback({});
     setInput('');
+    setShowSuggestions(true);
   };
 
   const openConversation = (conversation) => {
     setMessages(conversation.messages);
     setActiveConversationId(conversation.id);
     setIsHistoryOpen(false);
-    setIsViewingHistoryConversation(true);
+    setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(true);
     setFeedback({});
+    setShowSuggestions(false);
+  };
+
+  const deleteConversation = (conversation) => {
+    if (!window.confirm('Delete this conversation? This cannot be undone.')) {
+      return;
+    }
+
+    setConversations((current) =>
+      current.filter((item) => item.id !== conversation.id),
+    );
+  };
+
+  const renameConversation = (conversation, nextTitle) => {
+    if (!nextTitle || nextTitle === conversation.title) return;
+
+    setConversations((current) =>
+      current.map((item) =>
+        item.id === conversation.id
+          ? { ...item, title: nextTitle, updatedAt: new Date().toISOString() }
+          : item,
+      ),
+    );
   };
 
   const openChat = () => {
     setIsOpen(true);
+  };
+
+  const toggleHistory = () => {
+    setConversationBeforeHistory({
+      messages,
+      activeConversationId,
+      input,
+      feedback,
+      isViewingHistoryConversation,
+      showSuggestions,
+    });
+    setIsHistoryOpen(true);
+    setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(false);
+    setFeedback({});
+  };
+
+  const backToHistory = () => {
+    setIsHistoryOpen(true);
+    setIsViewingHistoryConversation(false);
+    setIsHistoryConversation(false);
+    setFeedback({});
+  };
+
+  const backFromHistoryToLatest = () => {
+    if (conversationBeforeHistory) {
+      setMessages(conversationBeforeHistory.messages);
+      setActiveConversationId(conversationBeforeHistory.activeConversationId);
+      setInput(conversationBeforeHistory.input);
+      setFeedback(conversationBeforeHistory.feedback);
+      setShowSuggestions(conversationBeforeHistory.showSuggestions);
+      setIsViewingHistoryConversation(
+        conversationBeforeHistory.isViewingHistoryConversation,
+      );
+      setIsHistoryConversation(false);
+      setIsHistoryOpen(false);
+      setConversationBeforeHistory(null);
+      return;
+    }
+
+    resetChat();
   };
 
   const copyText = async (text) => {
@@ -271,7 +347,13 @@ export default function ScoutWidget({ pageContext = {} }) {
             isExpanded={isExpanded}
             isHistoryOpen={isHistoryOpen}
             isLoading={isLoading}
-            onToggleHistory={() => setIsHistoryOpen((open) => !open)}
+            onBack={isHistoryConversation ? backToHistory : null}
+            onBackToLatest={
+              isHistoryOpen && !isHistoryConversation
+                ? backFromHistoryToLatest
+                : null
+            }
+            onToggleHistory={toggleHistory}
             onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
             onClose={() => setIsOpen(false)}
           />
@@ -282,6 +364,8 @@ export default function ScoutWidget({ pageContext = {} }) {
                 conversations={conversations}
                 onSelectConversation={openConversation}
                 onClearHistory={clearHistory}
+                onDeleteConversation={deleteConversation}
+                onRenameConversation={renameConversation}
               />
             ) : (
               <ChatMessages
@@ -297,6 +381,7 @@ export default function ScoutWidget({ pageContext = {} }) {
                 }
                 onCopy={copyText}
                 onSendMessage={handleSendMessage}
+                showSuggestions={showSuggestions}
               />
             )}
           </main>
@@ -314,10 +399,11 @@ export default function ScoutWidget({ pageContext = {} }) {
               <button
                 type="button"
                 onClick={deleteActiveConversation}
+                className="scout-readonly-icon-button scout-readonly-delete"
+                title="Delete conversation"
                 aria-label="Delete this conversation"
               >
                 <Icon name="trash" size={14} />
-                Delete
               </button>
             </footer>
           ) : (

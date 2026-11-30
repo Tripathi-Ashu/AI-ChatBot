@@ -5,6 +5,8 @@ export default function ChatHeader({
   isExpanded,
   isHistoryOpen,
   isLoading,
+  onBack,
+  onBackToLatest,
   onToggleHistory,
   onToggleExpand,
   onClose,
@@ -20,14 +22,33 @@ export default function ChatHeader({
       </div>
 
       <div className="scout-header-actions">
-        <button
-          title={isHistoryOpen ? 'Back to conversation' : 'Chat history'}
-          aria-label={isHistoryOpen ? 'Back to conversation' : 'Chat history'}
-          onClick={onToggleHistory}
-          disabled={isLoading}
-        >
-          <Icon name="history" />
-        </button>
+        {onBackToLatest ? (
+          <button
+            type="button"
+            title="Back to latest conversation"
+            aria-label="Back to latest conversation"
+            onClick={onBackToLatest}
+          >
+            <Icon name="back" size={16} />
+          </button>
+        ) : onBack ? (
+          <button
+            type="button"
+            title={isHistoryOpen ? 'Back to latest conversation' : 'Back to history'}
+            aria-label={isHistoryOpen ? 'Back to latest conversation' : 'Back to history'}
+            onClick={onBack}
+          >
+            <Icon name="back" size={16} />
+          </button>
+        ) : (
+          <button
+            title="Chat history"
+            aria-label="Chat history"
+            onClick={onToggleHistory}
+          >
+            <Icon name="history" />
+          </button>
+        )}
         <button
           title={isExpanded ? 'Restore' : 'Expand'}
           aria-label="Expand or restore chat"

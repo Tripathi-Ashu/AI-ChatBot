@@ -24,8 +24,13 @@ export default function ChatHistory({
   conversations,
   onSelectConversation,
   onClearHistory,
+  onDeleteConversation,
+  onRenameConversation,
 }) {
   const [search, setSearch] = useState('');
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [draftTitle, setDraftTitle] = useState('');
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const lastWeek = new Date(today);
@@ -87,21 +92,121 @@ export default function ChatHistory({
                     <ul className="scout-history-list">
                       {group.conversations.map((conversation) => (
                         <li key={conversation.id}>
-                          <button
-                            type="button"
-                            className="scout-history-item"
-                            onClick={() => onSelectConversation(conversation)}
+                          <div
+                            className="scout-history-item-wrap"
+                            onMouseLeave={() => setOpenMenuId(null)}
                           >
-                            <span>
-                              <span className="scout-history-title">
-                                {conversation.title}
+                            <button
+                              type="button"
+                              className="scout-history-item"
+                              onClick={() => onSelectConversation(conversation)}
+                            >
+                              <span>
+                                {editingId === conversation.id ? (
+                                  <input
+                                    type="text"
+                                    className="scout-history-title-input"
+                                    value={draftTitle}
+                                    autoFocus
+                                    aria-label="Conversation title"
+                                    onClick={(event) => event.stopPropagation()}
+                                    onChange={(event) =>
+                                      setDraftTitle(event.target.value)
+                                    }
+                                    onKeyDown={(event) => {
+                                      if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        const nextTitle = draftTitle.trim();
+                                        if (nextTitle) {
+                                          onRenameConversation(
+                                            conversation,
+                                            nextTitle,
+                                          );
+                                        }
+                                        setEditingId(null);
+                                      }
+                                      if (event.key === 'Escape') {
+                                        setEditingId(null);
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      const nextTitle = draftTitle.trim();
+                                      if (nextTitle) {
+                                        onRenameConversation(
+                                          conversation,
+                                          nextTitle,
+                                        );
+                                      }
+                                      setEditingId(null);
+                                    }}
+                                  />
+                                ) : (
+                                  <span className="scout-history-title">
+                                    {conversation.title}
+                                  </span>
+                                )}
+                                <time dateTime={conversation.updatedAt}>
+                                  {formatUpdatedAt(conversation.updatedAt)}
+                                </time>
                               </span>
-                              <time dateTime={conversation.updatedAt}>
-                                {formatUpdatedAt(conversation.updatedAt)}
-                              </time>
-                            </span>
-                            <Icon name="chevron" size={18} />
-                          </button>
+                            </button>
+                            <button
+                              type="button"
+                              className="scout-history-more"
+                              title="Conversation options"
+                              aria-label={`Options for ${conversation.title}`}
+                              aria-expanded={openMenuId === conversation.id}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setOpenMenuId((current) =>
+                                  current === conversation.id
+                                    ? null
+                                    : conversation.id,
+                                );
+                              }}
+                              onMouseEnter={() =>
+                                setOpenMenuId(conversation.id)
+                              }
+                            >
+                              <Icon name="more" size={18} />
+                            </button>
+                            {openMenuId === conversation.id && (
+                              <div className="scout-history-menu" role="menu">
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onSelectConversation(conversation);
+                                  }}
+                                >
+                                  Continue conversation
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setEditingId(conversation.id);
+                                    setDraftTitle(conversation.title);
+                                  }}
+                                >
+                                  Rename
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="scout-history-menu-delete"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onDeleteConversation(conversation);
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>

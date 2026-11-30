@@ -8,22 +8,26 @@ const SUGGESTIONS = [
   'What NAICS filters can I save?',
 ];
 
-function WelcomeMessage({ onSendMessage }) {
+function WelcomeMessage({ onSendMessage, showSuggestions }) {
   return (
     <div className="scout-empty-state">
       <div className="scout-intro">
         Hi! I’m Scout. Ask me anything about the GovCon360 docs — setup, API
         reference, billing or troubleshooting.
       </div>
-      <div className="scout-eyebrow">SUGGESTED FOR THIS PAGE</div>
-      <div className="scout-suggestions">
-        {SUGGESTIONS.map((question) => (
-          <button key={question} onClick={() => onSendMessage(question)}>
-            {question}
-            <Icon name="arrow" size={16} />
-          </button>
-        ))}
-      </div>
+      {showSuggestions && (
+        <>
+          <div className="scout-eyebrow">SUGGESTED FOR THIS PAGE</div>
+          <div className="scout-suggestions">
+            {SUGGESTIONS.map((question) => (
+              <button key={question} onClick={() => onSendMessage(question)}>
+                {question}
+                <Icon name="arrow" size={16} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -37,7 +41,13 @@ function ChatMessage({ message, ...props }) {
     );
   }
 
-  return <Chatbot message={message} {...props} />;
+  return (
+    <Chatbot
+      message={message}
+      showRelatedQuestions={props.showSuggestions}
+      {...props}
+    />
+  );
 }
 
 export default function ChatMessages({
@@ -48,9 +58,15 @@ export default function ChatMessages({
   onCopy,
   onSendMessage,
   isReadOnly = false,
+  showSuggestions = true,
 }) {
   if (messages.length === 0) {
-    return <WelcomeMessage onSendMessage={onSendMessage} />;
+    return (
+      <WelcomeMessage
+        onSendMessage={onSendMessage}
+        showSuggestions={showSuggestions}
+      />
+    );
   }
 
   return (
@@ -64,6 +80,7 @@ export default function ChatMessages({
           onCopy={onCopy}
           onSendMessage={onSendMessage}
           isReadOnly={isReadOnly}
+          showSuggestions={showSuggestions}
         />
       ))}
       {isLoading && <LoadingIndicator />}
