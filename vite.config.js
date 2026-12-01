@@ -5,11 +5,4 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react()],
-  build: {
-    rollupOptions: {
-      output: {
-        entryFileNames: 'scout-docs-assistant.[hash].js',
-      },
-    },
-  },
 })
