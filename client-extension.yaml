@@ -1,0 +1,13 @@
+assemble:
+  - from: dist
+    into: static
+
+scout-docs-assistant:
+  type: customElement
+  name: Scout Docs Assistant
+  htmlElementName: scout-docs-assistant
+  portletCategoryName: category.client-extensions
+  instanceable: true
+  useESM: true
+  urls:
+    - scout-docs-assistant.*.js
